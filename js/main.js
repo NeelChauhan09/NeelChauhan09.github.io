@@ -50,91 +50,18 @@
     return card;
   }
 
-  function Bar({ label, value, max, tone }) {
-    const row = el("div", "bar");
-    const top = el("div", "bar-top");
-    top.append(el("span", null, label), el("span", null, String(value)));
-    const track = el("div", "bar-track");
-    const fill = el("div", "bar-fill" + (tone ? " " + tone : ""));
-    fill.style.width = Math.round((value / max) * 100) + "%";
-    track.append(fill);
-    row.append(top, track);
-    return row;
-  }
-
-  function Badge({ title, desc, rarity, pct }) {
-    const li = el("li", "badge" + (rarity === "rare" ? " rare" : ""));
-    li.append(el("em", null, rarity + " · " + pct + "% of users"), el("b", null, title), el("span", null, desc));
-    return li;
-  }
-
-  function Heatmap(root, activity, endIso) {
-    const DAY = 864e5;
-    const end = new Date(endIso + "T00:00:00");
-    const start = new Date(end.getTime() - 52 * 7 * DAY);
-    start.setDate(start.getDate() - start.getDay()); // align to Sunday
-
-    let total = 0, activeDays = 0, lastMonth = -1, col = 0;
-    const frag = document.createDocumentFragment();
-    for (let d = new Date(start); d <= end; d = new Date(d.getTime() + DAY)) {
-      const dow = d.getDay();
-      if (dow === 0) {
-        col += 1;
-        if (d.getMonth() !== lastMonth && d.getDate() <= 7) {
-          const m = el("span", "m", d.toLocaleDateString("en-GB", { month: "short" }));
-          m.style.gridColumn = String(col);
-          frag.append(m);
-          lastMonth = d.getMonth();
-        }
-      }
-      const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-      const entry = activity[iso];
-      const cell = el("span", "d" + (entry ? " l" + entry[1] : ""));
-      cell.style.gridColumn = String(col);
-      cell.style.gridRow = String(dow + 2);
-      cell.title = fmtDate(iso) + ": " + (entry ? entry[0] + " events" : "no activity");
-      if (entry) { total += entry[0]; activeDays += 1; }
-      frag.append(cell);
-    }
-    root.append(frag);
-    return { total, activeDays };
-  }
-
   function initTryHackMe() {
     const t = window.THM;
-    if (!t) return;
-    const snap = fmtDate(t.snapshotDate);
-
-    $("#thm-snapshot").textContent = "Snapshot: " + snap;
-    $("#thm-since").textContent = "Member since " + fmtDate(t.memberSince, { month: "long", year: "numeric" });
-
     const stats = $("#thm-stats");
+    if (!t || !stats) return;
+
     stats.replaceChildren(
       StatCard({ k: "Global rank", v: "#" + t.rank.toLocaleString("en-US"), n: "Top " + t.topPercent + "% on the profile", tone: "hl" }),
-      StatCard({ k: "League", v: t.league, n: "Level " + t.level + " · " + t.points.toLocaleString("en-US") + " points", tone: "gold" }),
-      StatCard({ k: "Capability score", v: t.capabilityScore.toFixed(1), n: "Offensive (red) point of view" }),
-      StatCard({ k: "Rooms completed", v: String(t.roomsCompleted), n: t.badgesCount + " badges earned" })
+      StatCard({ k: "Rooms completed", v: String(t.roomsCompleted), n: t.badgesCount + " badges earned" }),
+      StatCard({ k: "League", v: t.league, n: "Level " + t.level + " · " + t.points.toLocaleString("en-US") + " points", tone: "gold" })
     );
-
-    const heat = Heatmap($("#heat"), t.activity, t.snapshotDate);
-    $("#heat-total").textContent = heat.activeDays + " active days · " + heat.total.toLocaleString("en-US") + " events";
-    $("#heat-streak").textContent = "Current streak " + t.currentStreak + " days · Longest streak " + t.longestStreak + " days";
-
-    const focusMax = Math.max(...t.roomFocus.map((r) => r.value));
-    $("#thm-focus").replaceChildren(...t.roomFocus.map((r) => Bar({ ...r, max: focusMax })));
-    const topicMax = Math.max(...t.roomTopics.map((r) => r.value));
-    $("#thm-topics").replaceChildren(...t.roomTopics.map((r) => Bar({ ...r, max: topicMax })));
-
-    $("#thm-tools").replaceChildren(...t.topTools.map((x) => el("li", "tag", x)));
     $("#thm-rooms").replaceChildren(...t.appsecRooms.map((x) => el("li", "tag", x)));
-    $("#thm-paths").replaceChildren(...t.paths.map((p) => {
-      const li = el("li");
-      li.append(el("b", null, p.title), el("span", null, fmtDate(p.date)));
-      li.firstChild.style.fontWeight = "500";
-      return li;
-    }));
-    $("#badge-count").textContent = t.badgesCount + " earned";
-    $("#thm-badges").replaceChildren(...t.badges.map(Badge));
+    $("#thm-snapshot").textContent = fmtDate(t.snapshotDate);
   }
 
   /* ---------- Copy buttons ---------- */
